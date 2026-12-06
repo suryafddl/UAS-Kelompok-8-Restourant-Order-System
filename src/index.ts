@@ -73,3 +73,87 @@ const daftarMenu: Menu[] = [
 const daftarPesanan: Pesanan[] = [];
 // Nomor ID yang akan dipakai pesanan berikutnya 
 let idPesananBerikut: number = 1;
+
+// ---------- Menu utama di terminal ----------
+// Menampilkan kotak judul dan daftar pilihan menu utama
+function tampilkanMenuUtama(): void {
+  // Ringkasan kondisi data ditampilkan di bawah judul
+  const pesananAktif: number = daftarPesanan.filter((p) => p.status === "Diproses").length;
+  console.log("");
+  cetakBanner([
+    warna(NAMA_RESTORAN, "tebal"),
+    "Sistem Order Restoran - Kelompok 8",
+    `${daftarMenu.length} menu  |  ${pesananAktif} pesanan diproses`,
+  ]);
+  console.log(warna("  KELOLA MENU", "sian"));
+  console.log("   1. Tambah menu          4. Hapus menu");
+  console.log("   2. Lihat daftar menu    5. Cari menu");
+  console.log("   3. Ubah menu");
+  console.log(warna("  KELOLA PESANAN", "sian"));
+  console.log("   6. Buat pesanan         9. Batalkan / hapus pesanan");
+  console.log("   7. Lihat pesanan       10. Cari pesanan");
+  console.log("   8. Ubah pesanan        11. Bayar pesanan");
+  console.log(warna("   0. Keluar", "merah"));
+  console.log(warna("─".repeat(LEBAR_LAYAR), "abu"));
+}
+
+// Fungsi utama: mengulang menu sampai pengguna memilih 0 (keluar)
+function main(): void {
+  // Penanda perulangan menu, bernilai false saat pengguna memilih keluar
+  let jalan: boolean = true;
+
+  while (jalan) {
+    tampilkanMenuUtama();
+    const pilihan: string = bacaInput("Pilih menu [0-11]");
+
+    // Memanggil fitur sesuai pilihan; pilihan tidak dikenal ditolak pada default
+    switch (pilihan) {
+      case "1":
+        tambahMenu();
+        break;
+      case "2":
+        tampilkanMenu();
+        break;
+      case "3":
+        ubahMenu();
+        break;
+      case "4":
+        hapusMenu();
+        break;
+      case "5":
+        cariMenu();
+        break;
+      case "6":
+        buatPesanan();
+        break;
+      case "7":
+        tampilkanPesanan();
+        break;
+      case "8":
+        ubahPesanan();
+        break;
+      case "9":
+        hapusPesanan();
+        break;
+      case "10":
+        cariPesanan();
+        break;
+      case "11":
+        prosesPembayaran();
+        break;
+      case "0":
+        jalan = false;
+        break;
+      default:
+        cetakPesan("error", "Pilihan tidak valid. Masukkan angka 0 sampai 11.");
+    }
+
+    // Menahan layar agar hasil dapat dibaca sebelum menu tampil kembali
+    if (jalan) {
+      jeda();
+    }
+  }
+
+  // Pesan penutup setelah perulangan berhenti
+  cetakPesan("info", `Terima kasih. Pesanan tercatat di memori: ${daftarPesanan.length}.`);
+}

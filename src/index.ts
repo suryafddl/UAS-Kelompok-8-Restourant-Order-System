@@ -157,3 +157,5 @@ function main(): void {
   // Pesan penutup setelah perulangan berhenti
   cetakPesan("info", `Terima kasih. Pesanan tercatat di memori: ${daftarPesanan.length}.`);
 }
+
+main();

@@ -261,5 +261,396 @@ function hitungSubtotal(items: ItemPesanan[]): number {
   return subtotal;
 }
 
-// Menjalankan program. Deklarasi fungsi di bawah ini ter-hoist sehingga aman dipanggil di sini.
+// Menjalankan program.
 main();
+
+// ---------- Input dan validasi ----------
+// Membaca satu baris teks dari keyboard lalu memangkas spasi di tepi
+function bacaInput(pertanyaan: string): string {
+  return readlineSync.question(`  ${warna("›", "sian")} ${pertanyaan}: `).trim();
+}
+
+// Teks dianggap valid bila tidak kosong
+function validasiTeks(teks: string): boolean {
+  return teks !== "";
+}
+
+// Angka dianggap valid bila bilangan bulat dan tidak kurang dari batas minimal
+function validasiAngka(teks: string, minimal: number): boolean {
+  const angka: number = Number(teks);
+  const bukanAngka: boolean = teks === "" || isNaN(angka);
+  return !bukanAngka && Number.isInteger(angka) && angka >= minimal;
+}
+
+// Membaca input dan mengulang pertanyaan sampai valid.
+// jenis "teks": tidak boleh kosong, "angka": bulat >= 1, "stok": bulat >= 0.
+// Bila bolehKosong bernilai true, Enter kosong diterima dan mengembalikan "".
+function bacaDataValid(
+  pertanyaan: string,
+  jenis: "teks" | "angka" | "stok",
+  bolehKosong: boolean = false
+): string {
+  const minimal: number = jenis === "stok" ? 0 : 1;
+  let teks: string = "";
+  let valid: boolean;
+
+  do {
+    valid = true;
+    teks = bacaInput(pertanyaan);
+
+    if (bolehKosong && teks === "") {
+      return "";
+    }
+    // Pemeriksaan isian teks
+    if (jenis === "teks" && !validasiTeks(teks)) {
+      cetakPesan("error", "Isian tidak boleh kosong.");
+      valid = false;
+    }
+    // Pemeriksaan isian angka
+    if (jenis !== "teks" && !validasiAngka(teks, minimal)) {
+      cetakPesan("error", `Masukkan bilangan bulat minimal ${minimal}.`);
+      valid = false;
+    }
+  } while (!valid);
+
+  return teks;
+}
+
+// Membaca konfirmasi Y/N; mengembalikan true bila pengguna menjawab Y
+function bacaKonfirmasi(pertanyaan: string): boolean {
+  let jawaban: string = "";
+  while (jawaban !== "Y" && jawaban !== "N") {
+    jawaban = bacaInput(`${pertanyaan} (Y/N)`).toUpperCase();
+    if (jawaban !== "Y" && jawaban !== "N") {
+      cetakPesan("error", "Jawab dengan Y atau N.");
+    }
+  }
+  return jawaban === "Y";
+}
+
+// Membaca kategori menu dari tiga pilihan; Enter kosong diterima bila bolehKosong true
+function bacaKategori(bolehKosong: boolean): string {
+  let hasil: string = "";
+  let selesai: boolean = false;
+
+  while (!selesai) {
+    const catatan: string = bolehKosong ? ", Enter = tetap" : "";
+    const pilihan: string = bacaInput(`Kategori [1] Makanan [2] Minuman [3] Camilan${catatan}`);
+    selesai = true;
+
+    switch (pilihan) {
+      case "1":
+        hasil = "Makanan";
+        break;
+      case "2":
+        hasil = "Minuman";
+        break;
+      case "3":
+        hasil = "Camilan";
+        break;
+      case "":
+        // Enter kosong hanya sah pada mode opsional
+        if (!bolehKosong) {
+          cetakPesan("error", "Kategori wajib dipilih.");
+          selesai = false;
+        }
+        break;
+      default:
+        cetakPesan("error", "Pilihan kategori tidak valid.");
+        selesai = false;
+    }
+  }
+  return hasil;
+}
+
+// ---------- Tampilan terminal ----------
+// Membungkus teks dengan warna ANSI
+function warna(teks: string, gaya: keyof typeof KODE_WARNA): string {
+  return PAKAI_WARNA ? `${KODE_WARNA[gaya]}${teks}${KODE_WARNA.reset}` : teks;
+}
+
+// Menghitung panjang teks yang terlihat dengan membuang kode warna
+function panjangTampil(teks: string): number {
+  return teks.replace(/\x1b\[[0-9;]*m/g, "").length;
+}
+
+// Mengubah angka menjadi format rupiah, contoh 25000 menjadi Rp25.000
+function formatRupiah(angka: number): string {
+  return "Rp" + angka.toLocaleString("id-ID");
+}
+
+// Memformat potongan diskon; diskon nol tampil tanpa tanda minus
+function formatDiskon(diskon: number): string {
+  return diskon > 0 ? "-" + formatRupiah(diskon) : formatRupiah(0);
+}
+
+// Mencetak judul bagian dengan garis pemisah
+function cetakJudul(judul: string): void {
+  console.log("");
+  console.log(warna(`  ${judul}`, "tebal"));
+  console.log(warna("─".repeat(LEBAR_LAYAR), "abu"));
+}
+
+// Mencetak banner sederhana: setiap elemen array menjadi satu baris, diakhiri garis pemisah
+function cetakBanner(baris: string[]): void {
+  baris.forEach((teks) => console.log(`  ${teks}`));
+  console.log(warna("─".repeat(LEBAR_LAYAR), "abu"));
+}
+
+// Mencetak pesan berwarna sesuai jenisnya
+function cetakPesan(jenis: "sukses" | "error" | "info" | "peringatan", teks: string): void {
+  switch (jenis) {
+    case "sukses":
+      console.log(warna(`  ✓ ${teks}`, "hijau"));
+      break;
+    case "error":
+      console.log(warna(`  ✗ ${teks}`, "merah"));
+      break;
+    case "peringatan":
+      console.log(warna(`  ! ${teks}`, "kuning"));
+      break;
+    default:
+      console.log(warna(`  i ${teks}`, "biru"));
+  }
+}
+
+// Mencetak tabel berbingkai. Lebar kolom menyesuaikan isi; kolom di rataKanan diratakan kanan.
+function cetakTabel(judul: string[], baris: string[][], rataKanan: number[] = []): void {
+  // Lebar tiap kolom = teks terpanjang pada judul atau isi kolom tersebut
+  const lebar: number[] = judul.map((j) => panjangTampil(j));
+  baris.forEach((b) => {
+    b.forEach((sel, i) => {
+      lebar[i] = Math.max(lebar[i], panjangTampil(sel));
+    });
+  });
+
+  // Menambah spasi agar isi sel selebar kolomnya
+  const atur = (sel: string, i: number): string => {
+    const sisa: number = lebar[i] - panjangTampil(sel);
+    return rataKanan.includes(i) ? " ".repeat(sisa) + sel : sel + " ".repeat(sisa);
+  };
+  const garis = (kiri: string, tengah: string, kanan: string): string =>
+    warna(kiri + lebar.map((l) => "─".repeat(l + 2)).join(tengah) + kanan, "abu");
+  const sekat: string = warna("│", "abu");
+
+  console.log(garis("┌", "┬", "┐"));
+  console.log(`${sekat} ${judul.map((j, i) => warna(atur(j, i), "sian")).join(` ${sekat} `)} ${sekat}`);
+  console.log(garis("├", "┼", "┤"));
+  baris.forEach((b) => {
+    console.log(`${sekat} ${b.map((sel, i) => atur(sel, i)).join(` ${sekat} `)} ${sekat}`);
+  });
+  console.log(garis("└", "┴", "┘"));
+}
+
+// Mencetak pasangan label dan nilai sebagai daftar detail
+function cetakDetail(pasangan: [string, string][]): void {
+  pasangan.forEach(([label, nilai]) => {
+    console.log(`  ${warna(label.padEnd(14), "abu")} ${nilai}`);
+  });
+}
+
+// Menahan layar sampai pengguna menekan Enter
+function jeda(): void {
+  readlineSync.question(warna("\n  Tekan Enter untuk kembali ke menu utama...", "abu"));
+}
+
+// Memberi warna pada teks status pesanan
+function warnaStatus(status: StatusPesan): string {
+  switch (status) {
+    case "Diproses":
+      return warna(status, "kuning");
+    case "Lunas":
+      return warna(status, "hijau");
+    default:
+      return warna(status, "merah");
+  }
+}
+
+// ---------- Read ----------
+// Mencetak daftar menu sebagai tabel; stok 0 ditandai Habis
+function tabelMenu(daftar: Menu[]): void {
+  const baris: string[][] = [];
+  for (let i = 0; i < daftar.length; i++) {
+    const m: Menu = daftar[i];
+    const stok: string = m.stok === 0 ? warna("Habis", "merah") : String(m.stok);
+    baris.push([String(i + 1), m.kode, m.nama, m.kategori, formatRupiah(m.harga), stok]);
+  }
+  cetakTabel(["No", "Kode", "Nama Menu", "Kategori", "Harga", "Stok"], baris, [0, 4, 5]);
+}
+
+// Mencetak daftar pesanan sebagai tabel
+function tabelPesanan(daftar: Pesanan[]): void {
+  const baris: string[][] = [];
+  for (const p of daftar) {
+    const porsi: number = p.items.reduce((jumlah, i) => jumlah + i.jumlah, 0);
+    baris.push([
+      String(p.id),
+      String(p.noMeja),
+      p.namaPelanggan,
+      String(porsi),
+      formatRupiah(hitungTagihan(p.items).total),
+      warnaStatus(p.status),
+    ]);
+  }
+  cetakTabel(["ID", "Meja", "Pelanggan", "Porsi", "Total", "Status"], baris, [0, 1, 3, 4]);
+}
+
+// Mencetak detail lengkap satu menu
+function tampilkanDetailMenu(menu: Menu): void {
+  cetakJudul(`DETAIL MENU ${menu.kode}`);
+  cetakDetail([
+    ["Nama", menu.nama],
+    ["Kategori", menu.kategori],
+    ["Harga", formatRupiah(menu.harga)],
+    ["Stok", `${menu.stok} porsi`],
+  ]);
+}
+
+// Mencetak detail lengkap satu pesanan beserta rincian tagihan
+function tampilkanDetailPesanan(pesanan: Pesanan): void {
+  cetakJudul(`DETAIL PESANAN #${pesanan.id}`);
+  cetakDetail([
+    ["Nomor meja", String(pesanan.noMeja)],
+    ["Pelanggan", pesanan.namaPelanggan],
+    ["Status", warnaStatus(pesanan.status)],
+  ]);
+
+  // Satu baris tabel untuk setiap item pesanan
+  const baris: string[][] = [];
+  pesanan.items.forEach((item) => {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === item.kodeMenu);
+    const harga: number = menu === undefined ? 0 : menu.harga;
+    const nama: string = menu === undefined ? "(menu tidak ditemukan)" : menu.nama;
+    baris.push([item.kodeMenu, nama, formatRupiah(harga), String(item.jumlah), formatRupiah(harga * item.jumlah)]);
+  });
+  cetakTabel(["Kode", "Menu", "Harga", "Jumlah", "Subtotal"], baris, [2, 3, 4]);
+
+  const t: Tagihan = hitungTagihan(pesanan.items);
+  cetakDetail([
+    ["Subtotal", formatRupiah(t.subtotal)],
+    [`Diskon ${PERSEN_DISKON}%`, formatDiskon(t.diskon)],
+    [`Pajak ${PERSEN_PAJAK}%`, formatRupiah(t.pajak)],
+    ["Total", warna(formatRupiah(t.total), "tebal")],
+  ]);
+}
+
+// Menampilkan seluruh menu, lalu detail satu menu berdasarkan kode
+function tampilkanMenu(): void {
+  cetakJudul("DAFTAR MENU");
+
+  // Pesan khusus bila data kosong
+  if (daftarMenu.length === 0) {
+    cetakPesan("info", "Data menu masih kosong.");
+    return;
+  }
+  tabelMenu(daftarMenu);
+  cetakPesan("info", `Total ${daftarMenu.length} menu.`);
+
+  // Detail opsional: Enter kosong kembali ke menu utama
+  const kode: string = bacaInput("Kode menu untuk melihat detail (Enter = kembali)").toUpperCase();
+  if (kode !== "") {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === kode);
+    if (menu === undefined) {
+      cetakPesan("error", `Kode menu ${kode} tidak ditemukan.`);
+    } else {
+      tampilkanDetailMenu(menu);
+    }
+  }
+}
+
+// Menampilkan seluruh pesanan, lalu detail satu pesanan berdasarkan ID
+function tampilkanPesanan(): void {
+  cetakJudul("DAFTAR PESANAN");
+
+  // Pesan khusus bila belum ada pesanan
+  if (daftarPesanan.length === 0) {
+    cetakPesan("info", "Belum ada pesanan.");
+    return;
+  }
+  tabelPesanan(daftarPesanan);
+  cetakPesan("info", `Total ${daftarPesanan.length} pesanan.`);
+
+  // Detail opsional: Enter kosong kembali ke menu utama
+  const idTeks: string = bacaInput("ID pesanan untuk melihat detail (Enter = kembali)");
+  if (idTeks !== "") {
+    const pesanan: Pesanan | undefined = daftarPesanan.find((p) => p.id === Number(idTeks));
+    if (pesanan === undefined) {
+      cetakPesan("error", `Pesanan dengan ID ${idTeks} tidak ditemukan.`);
+    } else {
+      tampilkanDetailPesanan(pesanan);
+    }
+  }
+}
+
+// ---------- Delete ----------
+// Mengembalikan stok menu sebesar jumlah item pada pesanan
+function kembalikanStok(pesanan: Pesanan): void {
+  for (const item of pesanan.items) {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === item.kodeMenu);
+    if (menu !== undefined) {
+      menu.stok += item.jumlah;
+    }
+  }
+}
+
+// Menghapus menu berdasarkan kode setelah konfirmasi
+function hapusMenu(): void {
+  cetakJudul("HAPUS MENU");
+  if (daftarMenu.length === 0) {
+    cetakPesan("info", "Data menu masih kosong.");
+    return;
+  }
+  tabelMenu(daftarMenu);
+
+  const kode: string = bacaDataValid("Kode menu yang dihapus", "teks").toUpperCase();
+  const indeks: number = daftarMenu.findIndex((m) => m.kode === kode);
+  if (indeks === -1) {
+    cetakPesan("error", `Kode menu ${kode} tidak ditemukan.`);
+    return;
+  }
+
+  // Menu yang masih tercatat pada pesanan tidak boleh dihapus agar tagihan tetap benar
+  const dipakai: Pesanan | undefined = daftarPesanan.find((p) => p.items.some((i) => i.kodeMenu === kode));
+  if (dipakai !== undefined) {
+    cetakPesan("error", `Menu masih tercatat pada pesanan #${dipakai.id} dan tidak dapat dihapus.`);
+    return;
+  }
+
+  if (bacaKonfirmasi(`Hapus menu ${daftarMenu[indeks].nama}?`)) {
+    daftarMenu.splice(indeks, 1);
+    cetakPesan("sukses", `Menu ${kode} berhasil dihapus.`);
+  } else {
+    cetakPesan("info", "Penghapusan dibatalkan.");
+  }
+}
+
+// Membatalkan dan menghapus pesanan berdasarkan ID setelah konfirmasi.
+// Stok dikembalikan bila pesanan masih berstatus Diproses.
+function hapusPesanan(): void {
+  cetakJudul("BATALKAN / HAPUS PESANAN");
+  if (daftarPesanan.length === 0) {
+    cetakPesan("info", "Belum ada pesanan.");
+    return;
+  }
+  tabelPesanan(daftarPesanan);
+
+  const id: number = Number(bacaDataValid("ID pesanan yang dihapus", "angka"));
+  const indeks: number = daftarPesanan.findIndex((p) => p.id === id);
+  if (indeks === -1) {
+    cetakPesan("error", `Pesanan dengan ID ${id} tidak ditemukan.`);
+    return;
+  }
+
+  const pesanan: Pesanan = daftarPesanan[indeks];
+  if (bacaKonfirmasi(`Hapus pesanan #${id} atas nama ${pesanan.namaPelanggan}?`)) {
+    // Hanya pesanan Diproses yang stoknya dikembalikan; pesanan Lunas sudah terjual
+    if (pesanan.status === "Diproses") {
+      kembalikanStok(pesanan);
+      cetakPesan("info", "Stok menu dikembalikan.");
+    }
+    daftarPesanan.splice(indeks, 1);
+    cetakPesan("sukses", `Pesanan #${id} berhasil dihapus.`);
+  } else {
+    cetakPesan("info", "Penghapusan dibatalkan.");
+  }
+}

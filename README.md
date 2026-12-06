@@ -50,8 +50,8 @@ docs/               dokumen laporan uas
 
 ## Tabel kontribusi anggota
 
-| Nama | NIM | Akun GitHub | Bagian kode | Pull Request utama |
-|------|-----|-------------|-------------|--------------------|
-| Muhammad Surya Fadillah | 263140707111108 | @suryafddl | Bagian 1: konfigurasi, struktur data, data awal, menu utama, Create, subtotal | (isi tautan) |
-| I Gusti Ngurah Agung Manggala | 263140707111085 | @agungmanggalam | Bagian 2: Read, Delete, validasi input, tampilan terminal | (isi tautan) |
-| Gathan Viryasa Alhabby | 263140707111099 | @Viryasaa0 | Bagian 3: Update, Search, diskon, pajak, pembayaran, struk | (isi tautan) |
+| Nama | NIM | Akun GitHub | Bagian kode |
+|------|-----|-------------|-------------|
+| Muhammad Surya Fadillah | 263140707111108 | @suryafddl | Bagian 1: konfigurasi, struktur data, data awal, menu utama, Create, subtotal |
+| I Gusti Ngurah Agung Manggala | 263140707111085 | @agungmanggalam | Bagian 2: Read, Delete, validasi input, tampilan terminal |
+| Gathan Viryasa Alhabby | 263140707111099 | @Viryasaa0 | Bagian 3: Update, Search, diskon, pajak, pembayaran, struk |

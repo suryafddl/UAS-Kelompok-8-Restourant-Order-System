@@ -13,3 +13,21 @@
 |:-:|---|---|
 | <img src="https://github.com/suryafddl.png" width="72"> | **Muhammad Surya Fadillah** <br>[@suryafddl](https://github.com/suryafddl) |  Setup repositories, struktur folder, <br> Struktur data dan data awal menu<br> Menu utama (loop sampai keluar)<br> **Create**: tambah menu, buat pesanan<br> Hitung subtotal<br> Gabung kode dan review pull request |
 | <img src="https://github.com/Viryasaa0.png" width="72"> | **Gathan Viryasa Alhabby**<br>[@Viryasaa0](https://github.com/Viryasaa0) |  **Update**: ubah menu dan pesanan (stok ikut menyesuaikan)<br> **Search**: cari menu dan pesanan<br> Diskon 10% dan pajak 10%<br> Pembayaran: total, kembalian, status Lunas, struk |
+| <img src="https://github.com/agungmanggalam.png" width="72"> | **I Gusti Ngurah Manggalam**<br>[@agungmanggalam](https://github.com/agungmanggalam) |  **Read**: semua menu, semua pesanan, detail per ID<br> **Delete**: hapus menu, batalkan pesanan (Y/N, stok kembali)<br> Validasi masukan dan pesan di layar |
+
+## Fitur
+
+| Menu | Fitur | Keterangan |
+|------|-------|------------|
+| 1 | Tambah menu | Kode menu harus unik, validasi nama, kategori, harga, stok |
+| 2 | Lihat daftar menu | Tabel seluruh menu, detail satu menu berdasarkan kode |
+| 3 | Ubah menu | Pilih kolom (nama, kategori, harga, stok), nilai lama ditampilkan |
+| 4 | Hapus menu | Konfirmasi Y/N, menu yang masih tercatat di pesanan ditolak |
+| 5 | Cari menu | Kata kunci nama (tidak sensitif huruf besar/kecil) dan filter kategori |
+| 6 | Buat pesanan | Nomor meja, nama pelanggan, item berulang, stok berkurang otomatis |
+| 7 | Lihat pesanan | Tabel seluruh pesanan, detail satu pesanan berdasarkan ID |
+| 8 | Ubah pesanan | Tambah item, ubah jumlah, atau batalkan; stok disesuaikan |
+| 9 | Batalkan / hapus pesanan | Konfirmasi Y/N, stok dikembalikan bila status Diproses |
+| 10 | Cari pesanan | Berdasarkan ID, nomor meja, atau nama pelanggan, dengan filter status |
+| 11 | Bayar pesanan | Diskon 10% (subtotal minimal Rp100.000), pajak 10%, kembalian, struk |
+| 0 | Keluar | |

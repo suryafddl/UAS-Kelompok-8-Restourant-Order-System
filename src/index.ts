@@ -158,4 +158,108 @@ function main(): void {
   cetakPesan("info", `Terima kasih. Pesanan tercatat di memori: ${daftarPesanan.length}.`);
 }
 
+
+// ---------- Create ----------
+// Menambah menu baru; kode menu harus unik
+function tambahMenu(): void {
+  cetakJudul("TAMBAH MENU BARU");
+  const kode: string = bacaDataValid("Kode menu (contoh M07)", "teks").toUpperCase();
+
+  // Kode yang sudah dipakai ditolak agar tidak ada dua menu dengan kode sama
+  if (daftarMenu.find((m) => m.kode === kode) !== undefined) {
+    cetakPesan("error", `Kode ${kode} sudah dipakai menu lain.`);
+    return;
+  }
+
+  const nama: string = bacaDataValid("Nama menu", "teks");
+  const kategori: string = bacaKategori(false);
+  const harga: number = Number(bacaDataValid("Harga satuan (Rp)", "angka"));
+  const stok: number = Number(bacaDataValid("Stok awal (porsi)", "stok"));
+
+  // Menyimpan menu baru ke akhir array
+  daftarMenu.push({ kode, nama, kategori, harga, stok });
+  cetakPesan("sukses", `Menu ${nama} (${kode}) berhasil ditambahkan.`);
+}
+
+// Meminta satu item (kode menu dan jumlah) lalu menambahkannya ke daftar item.
+// Mengembalikan false bila pengguna menekan Enter (selesai memesan).
+function tambahItem(items: ItemPesanan[]): boolean {
+  const kode: string = bacaInput("Kode menu (Enter = selesai)").toUpperCase();
+
+  // Enter kosong berarti pengguna selesai menambah item
+  if (kode === "") {
+    return false;
+  }
+
+  const menu: Menu | undefined = daftarMenu.find((m) => m.kode === kode);
+  if (menu === undefined) {
+    cetakPesan("error", `Kode menu ${kode} tidak ditemukan.`);
+  } else if (menu.stok === 0) {
+    cetakPesan("error", `${menu.nama} sedang habis.`);
+  } else {
+    const jumlah: number = Number(
+      bacaDataValid(`Jumlah porsi ${menu.nama} (stok ${menu.stok})`, "angka")
+    );
+    if (jumlah > menu.stok) {
+      cetakPesan("error", `Stok tidak cukup. ${menu.nama} tersisa ${menu.stok} porsi.`);
+    } else {
+      // Menu yang sama dijumlahkan pada baris yang sudah ada, bukan dibuat baris baru
+      const itemAda: ItemPesanan | undefined = items.find((i) => i.kodeMenu === kode);
+      if (itemAda !== undefined) {
+        itemAda.jumlah += jumlah;
+      } else {
+        items.push({ kodeMenu: kode, jumlah });
+      }
+      // Stok langsung berkurang sebesar jumlah yang dipesan
+      menu.stok -= jumlah;
+      cetakPesan("sukses", `${jumlah} x ${menu.nama} ditambahkan.`);
+    }
+  }
+  return true;
+}
+
+// Membuat pesanan baru: meja, nama pelanggan, lalu item berulang sampai selesai
+function buatPesanan(): void {
+  cetakJudul("BUAT PESANAN BARU");
+  const noMeja: number = Number(bacaDataValid("Nomor meja", "angka"));
+  const namaPelanggan: string = bacaDataValid("Nama pelanggan", "teks");
+
+  tabelMenu(daftarMenu);
+  const items: ItemPesanan[] = [];
+
+  // Menambah item berulang sampai pengguna menekan Enter
+  let lagi: boolean = true;
+  while (lagi) {
+    lagi = tambahItem(items);
+  }
+
+  // Pesanan tanpa item tidak disimpan
+  if (items.length === 0) {
+    cetakPesan("info", "Tidak ada item dipesan. Pesanan tidak dibuat.");
+    return;
+  }
+
+  daftarPesanan.push({ id: idPesananBerikut, noMeja, namaPelanggan, items, status: "Diproses" });
+  cetakPesan(
+    "sukses",
+    `Pesanan #${idPesananBerikut} dibuat. Subtotal ${formatRupiah(hitungSubtotal(items))}.`
+  );
+  // ID naik satu agar pesanan berikutnya memiliki ID unik
+  idPesananBerikut += 1;
+}
+
+// ---------- Perhitungan subtotal ----------
+// Menjumlahkan harga dikali jumlah untuk setiap item pesanan
+function hitungSubtotal(items: ItemPesanan[]): number {
+  let subtotal: number = 0;
+  for (let i = 0; i < items.length; i++) {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === items[i].kodeMenu);
+    if (menu !== undefined) {
+      subtotal += menu.harga * items[i].jumlah;
+    }
+  }
+  return subtotal;
+}
+
+// Menjalankan program. Deklarasi fungsi di bawah ini ter-hoist sehingga aman dipanggil di sini.
 main();

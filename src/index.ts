@@ -654,3 +654,319 @@ function hapusPesanan(): void {
     cetakPesan("info", "Penghapusan dibatalkan.");
   }
 }
+
+// ---------- Update ---------
+// Mengubah data menu; pengguna memilih kolom yang diubah sampai memilih selesai
+function ubahMenu(): void {
+  cetakJudul("UBAH MENU");
+  if (daftarMenu.length === 0) {
+    cetakPesan("info", "Data menu masih kosong.");
+    return;
+  }
+  tabelMenu(daftarMenu);
+
+  const kode: string = bacaDataValid("Kode menu yang diubah", "teks").toUpperCase();
+  const menu: Menu | undefined = daftarMenu.find((m) => m.kode === kode);
+  if (menu === undefined) {
+    cetakPesan("error", `Kode menu ${kode} tidak ditemukan.`);
+    return;
+  }
+
+  let selesai: boolean = false;
+  while (!selesai) {
+    // Nilai saat ini ditampilkan sebelum pengguna memilih kolom
+    tampilkanDetailMenu(menu);
+    const pilihan: string = bacaInput("Ubah [1] Nama [2] Kategori [3] Harga [4] Stok [0] Selesai");
+
+    switch (pilihan) {
+      case "1":
+        menu.nama = bacaDataValid(`Nama baru (lama: ${menu.nama})`, "teks");
+        cetakPesan("sukses", "Nama menu diperbarui.");
+        break;
+      case "2":
+        menu.kategori = bacaKategori(false);
+        cetakPesan("sukses", "Kategori menu diperbarui.");
+        break;
+      case "3":
+        menu.harga = Number(bacaDataValid(`Harga baru (lama: ${formatRupiah(menu.harga)})`, "angka"));
+        cetakPesan("sukses", "Harga menu diperbarui.");
+        break;
+      case "4":
+        menu.stok = Number(bacaDataValid(`Stok baru (lama: ${menu.stok})`, "stok"));
+        cetakPesan("sukses", "Stok menu diperbarui.");
+        break;
+      case "0":
+        selesai = true;
+        break;
+      default:
+        cetakPesan("error", "Pilihan tidak valid. Masukkan 0 sampai 4.");
+    }
+  }
+}
+
+// Mengubah jumlah satu item pada pesanan dan menyesuaikan stok menu
+function ubahJumlahItem(pesanan: Pesanan): void {
+  const kode: string = bacaDataValid("Kode menu pada pesanan", "teks").toUpperCase();
+  const item: ItemPesanan | undefined = pesanan.items.find((i) => i.kodeMenu === kode);
+  const menu: Menu | undefined = daftarMenu.find((m) => m.kode === kode);
+  if (item === undefined || menu === undefined) {
+    cetakPesan("error", `Menu ${kode} tidak ada pada pesanan ini.`);
+    return;
+  }
+
+  const baru: number = Number(bacaDataValid(`Jumlah baru (lama: ${item.jumlah}, 0 = hapus item)`, "stok"));
+  // Selisih positif berarti porsi bertambah dan memakai stok; negatif mengembalikan stok
+  const selisih: number = baru - item.jumlah;
+
+  if (selisih > menu.stok) {
+    cetakPesan("error", `Stok tidak cukup. ${menu.nama} tersisa ${menu.stok} porsi.`);
+  } else if (baru === 0 && pesanan.items.length === 1) {
+    cetakPesan("error", "Pesanan harus memiliki minimal satu item. Gunakan pilihan batalkan pesanan.");
+  } else {
+    menu.stok -= selisih;
+    if (baru === 0) {
+      // Item dengan jumlah 0 dibuang dari pesanan
+      pesanan.items.splice(pesanan.items.indexOf(item), 1);
+    } else {
+      item.jumlah = baru;
+    }
+    cetakPesan("sukses", "Jumlah item diperbarui.");
+  }
+}
+
+// Mengubah pesanan berstatus Diproses: tambah item, ubah jumlah, atau batalkan
+function ubahPesanan(): void {
+  cetakJudul("UBAH PESANAN");
+  if (daftarPesanan.length === 0) {
+    cetakPesan("info", "Belum ada pesanan.");
+    return;
+  }
+  tabelPesanan(daftarPesanan);
+
+  const id: number = Number(bacaDataValid("ID pesanan yang diubah", "angka"));
+  const pesanan: Pesanan | undefined = daftarPesanan.find((p) => p.id === id);
+  if (pesanan === undefined) {
+    cetakPesan("error", `Pesanan dengan ID ${id} tidak ditemukan.`);
+    return;
+  }
+  // Pesanan Lunas atau Dibatalkan tidak boleh diubah lagi
+  if (pesanan.status !== "Diproses") {
+    cetakPesan("error", `Pesanan berstatus ${pesanan.status} tidak dapat diubah.`);
+    return;
+  }
+
+  let selesai: boolean = false;
+  while (!selesai) {
+    tampilkanDetailPesanan(pesanan);
+    const pilihan: string = bacaInput("[1] Tambah item [2] Ubah jumlah [3] Batalkan pesanan [0] Selesai");
+
+    switch (pilihan) {
+      case "1": {
+        // Menambah item berulang sampai pengguna menekan Enter
+        let lagi: boolean = true;
+        while (lagi) {
+          lagi = tambahItem(pesanan.items);
+        }
+        break;
+      }
+      case "2":
+        ubahJumlahItem(pesanan);
+        break;
+      case "3":
+        if (bacaKonfirmasi("Batalkan pesanan ini?")) {
+          kembalikanStok(pesanan);
+          pesanan.status = "Dibatalkan";
+          cetakPesan("sukses", "Pesanan dibatalkan dan stok dikembalikan.");
+          selesai = true;
+        }
+        break;
+      case "0":
+        selesai = true;
+        break;
+      default:
+        cetakPesan("error", "Pilihan tidak valid. Masukkan 0 sampai 3.");
+    }
+  }
+}
+
+// ---------- Search ----------
+// Mencari menu berdasarkan kata kunci nama (tidak sensitif huruf besar/kecil) dan filter kategori
+function cariMenu(): void {
+  cetakJudul("CARI MENU");
+  const kataKunci: string = bacaInput("Kata kunci nama menu (Enter = semua)").toLowerCase();
+  const pilihan: string = bacaInput("Filter kategori [1] Semua [2] Makanan [3] Minuman [4] Camilan");
+
+  // Kategori kosong berarti semua kategori diterima
+  let kategori: string = "";
+  switch (pilihan) {
+    case "2":
+      kategori = "Makanan";
+      break;
+    case "3":
+      kategori = "Minuman";
+      break;
+    case "4":
+      kategori = "Camilan";
+      break;
+    case "1":
+      break;
+    default:
+      cetakPesan("peringatan", "Pilihan filter tidak dikenal. Semua kategori dipakai.");
+  }
+
+  const hasil: Menu[] = daftarMenu.filter(
+    (m) => m.nama.toLowerCase().includes(kataKunci) && (kategori === "" || m.kategori === kategori)
+  );
+
+  if (hasil.length === 0) {
+    cetakPesan("info", "Tidak ada menu yang cocok.");
+  } else {
+    tabelMenu(hasil);
+    cetakPesan("info", `Ditemukan ${hasil.length} menu.`);
+  }
+}
+
+// Mencari pesanan berdasarkan ID, nomor meja, atau nama pelanggan, dengan filter status
+function cariPesanan(): void {
+  cetakJudul("CARI PESANAN");
+  const jenis: string = bacaInput("Cari berdasarkan [1] ID [2] Nomor meja [3] Nama pelanggan");
+  const kataKunci: string = bacaDataValid("Kata kunci", "teks").toLowerCase();
+  const status: string = bacaInput("Filter status Diproses/Lunas/Dibatalkan (Enter = semua)").toLowerCase();
+
+  let hasil: Pesanan[] = [];
+  switch (jenis) {
+    case "1":
+      hasil = daftarPesanan.filter((p) => String(p.id) === kataKunci);
+      break;
+    case "2":
+      hasil = daftarPesanan.filter((p) => String(p.noMeja) === kataKunci);
+      break;
+    case "3":
+      hasil = daftarPesanan.filter((p) => p.namaPelanggan.toLowerCase().includes(kataKunci));
+      break;
+    default:
+      cetakPesan("error", "Jenis pencarian tidak valid.");
+      return;
+  }
+// Filter status diterapkan setelah pencarian utama
+  if (status !== "") {
+    hasil = hasil.filter((p) => p.status.toLowerCase() === status);
+  }
+
+  if (hasil.length === 0) {
+    cetakPesan("info", "Tidak ada pesanan yang cocok.");
+  } else {
+    tabelPesanan(hasil);
+    cetakPesan("info", `Ditemukan ${hasil.length} pesanan.`);
+  }
+}
+
+// ---------- Perhitungan tagihan ----------
+// Diskon berlaku bila subtotal mencapai BATAS_DISKON
+function hitungDiskon(subtotal: number): number {
+  let diskon: number = 0;
+  if (subtotal >= BATAS_DISKON) {
+    let tarif: number = PERSEN_DISKON;
+    tarif /= 100;
+    diskon = subtotal;
+    diskon *= tarif;
+  }
+  return Math.round(diskon);
+}
+
+// Pajak dihitung dari nilai setelah diskon
+function hitungPajak(kenaPajak: number): number {
+  return Math.round((kenaPajak * PERSEN_PAJAK) / 100);
+}
+
+// Total = subtotal - diskon + pajak, dibulatkan ke atas pada kelipatan Rp100
+function hitungTotal(subtotal: number, diskon: number, pajak: number): number {
+  let total: number = subtotal;
+  total -= diskon;
+  total += pajak;
+  // Sisa bagi 100 yang tidak nol dibulatkan ke atas
+  const sisa: number = total % 100;
+  if (sisa !== 0) {
+    total += 100 - sisa;
+  }
+  return total;
+}
+
+// Kembalian = uang dibayar - total tagihan
+function hitungKembalian(dibayar: number, total: number): number {
+  return dibayar - total;
+}
+
+// Menggabungkan seluruh perhitungan menjadi satu rincian tagihan
+function hitungTagihan(items: ItemPesanan[]): Tagihan {
+  const subtotal: number = hitungSubtotal(items);
+  const diskon: number = hitungDiskon(subtotal);
+  const pajak: number = hitungPajak(subtotal - diskon);
+  return { subtotal, diskon, pajak, total: hitungTotal(subtotal, diskon, pajak) };
+}
+
+// ---------- Pembayaran ----------
+// Mencetak struk pembayaran
+function cetakStruk(pesanan: Pesanan, t: Tagihan, dibayar: number, kembalian: number): void {
+  const garis: string = "─".repeat(LEBAR_LAYAR);
+  const baris = (kiri: string, kanan: string): string =>
+    `  ${kiri}${" ".repeat(Math.max(1, LEBAR_LAYAR - 4 - panjangTampil(kiri) - panjangTampil(kanan)))}${kanan}`;
+
+  console.log("");
+  cetakBanner([warna(NAMA_RESTORAN, "tebal"), "STRUK PEMBAYARAN"]);
+  console.log(`  ${new Date().toLocaleString("id-ID")}`);
+  console.log(`  Pesanan #${pesanan.id}  |  Meja ${pesanan.noMeja}  |  ${pesanan.namaPelanggan}`);
+  console.log(warna(garis, "abu"));
+  pesanan.items.forEach((item) => {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === item.kodeMenu);
+    const harga: number = menu === undefined ? 0 : menu.harga;
+    const nama: string = menu === undefined ? item.kodeMenu : menu.nama;
+    console.log(baris(`${nama} x${item.jumlah}`, formatRupiah(harga * item.jumlah)));
+  });
+  console.log(warna(garis, "abu"));
+  console.log(baris("Subtotal", formatRupiah(t.subtotal)));
+  console.log(baris(`Diskon ${PERSEN_DISKON}%`, formatDiskon(t.diskon)));
+  console.log(baris(`Pajak ${PERSEN_PAJAK}%`, formatRupiah(t.pajak)));
+  console.log(baris(warna("TOTAL", "tebal"), warna(formatRupiah(t.total), "tebal")));
+  console.log(baris("Tunai", formatRupiah(dibayar)));
+  console.log(baris("Kembalian", formatRupiah(kembalian)));
+  console.log(warna(garis, "abu"));
+  console.log(warna("  Terima kasih atas kunjungan Anda.", "abu"));
+}
+
+// Memproses pembayaran tunai pesanan berstatus Diproses
+function prosesPembayaran(): void {
+  cetakJudul("PEMBAYARAN PESANAN");
+  const belumLunas: Pesanan[] = daftarPesanan.filter((p) => p.status === "Diproses");
+  if (belumLunas.length === 0) {
+    cetakPesan("info", "Tidak ada pesanan yang menunggu pembayaran.");
+    return;
+  }
+  tabelPesanan(belumLunas);
+
+  const id: number = Number(bacaDataValid("ID pesanan yang dibayar", "angka"));
+  const pesanan: Pesanan | undefined = daftarPesanan.find((p) => p.id === id);
+
+  // Tiga tingkat pemeriksaan: pesanan ada, status Diproses, lalu uang cukup
+  if (pesanan !== undefined) {
+    if (pesanan.status === "Diproses") {
+      const tagihan: Tagihan = hitungTagihan(pesanan.items);
+      tampilkanDetailPesanan(pesanan);
+      const dibayar: number = Number(bacaDataValid("Uang dibayar (Rp)", "angka"));
+
+      if (dibayar >= tagihan.total) {
+        const kembalian: number = hitungKembalian(dibayar, tagihan.total);
+        pesanan.status = "Lunas";
+        cetakStruk(pesanan, tagihan, dibayar, kembalian);
+        cetakPesan("sukses", `Pesanan #${pesanan.id} lunas.`);
+      } else {
+        const kurang: number = tagihan.total - dibayar;
+        cetakPesan("error", `Uang kurang ${formatRupiah(kurang)}. Pembayaran dibatalkan.`);
+      }
+    } else {
+      cetakPesan("error", `Pesanan #${id} berstatus ${pesanan.status} dan tidak dapat dibayar.`);
+    }
+  } else {
+    cetakPesan("error", `Pesanan dengan ID ${id} tidak ditemukan.`);
+  }
+}

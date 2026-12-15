@@ -861,14 +861,112 @@ function cariPesanan(): void {
   }
 }
 
-// ---------- Stub sementara (diganti oleh Pull Request fitur masing-masing) ----------
-// Penanda agar kerangka menu dapat dikompilasi; setiap fitur menghapus stub miliknya
-function prosesPembayaran(): void {
-  cetakPesan("info", "Fitur prosesPembayaran belum tersedia.");
+// ---------- Perhitungan tagihan ----------
+// Diskon berlaku bila subtotal mencapai BATAS_DISKON
+function hitungDiskon(subtotal: number): number {
+  let diskon: number = 0;
+  if (subtotal >= BATAS_DISKON) {
+    let tarif: number = PERSEN_DISKON;
+    tarif /= 100;
+    diskon = subtotal;
+    diskon *= tarif;
+  }
+  return Math.round(diskon);
 }
 
+// Pajak dihitung dari nilai setelah diskon
+function hitungPajak(kenaPajak: number): number {
+  return Math.round((kenaPajak * PERSEN_PAJAK) / 100);
+}
+
+// Total = subtotal - diskon + pajak, dibulatkan ke atas pada kelipatan Rp100
+function hitungTotal(subtotal: number, diskon: number, pajak: number): number {
+  let total: number = subtotal;
+  total -= diskon;
+  total += pajak;
+  // Sisa bagi 100 yang tidak nol dibulatkan ke atas
+  const sisa: number = total % 100;
+  if (sisa !== 0) {
+    total += 100 - sisa;
+  }
+  return total;
+}
+
+// Kembalian = uang dibayar - total tagihan
+function hitungKembalian(dibayar: number, total: number): number {
+  return dibayar - total;
+}
+
+// Menggabungkan seluruh perhitungan menjadi satu rincian tagihan
 function hitungTagihan(items: ItemPesanan[]): Tagihan {
-  // Sementara bernilai nol, diganti perhitungan sebenarnya pada fitur pembayaran
-  return { subtotal: 0, diskon: 0, pajak: 0, total: 0 };
+  const subtotal: number = hitungSubtotal(items);
+  const diskon: number = hitungDiskon(subtotal);
+  const pajak: number = hitungPajak(subtotal - diskon);
+  return { subtotal, diskon, pajak, total: hitungTotal(subtotal, diskon, pajak) };
 }
 
+// ---------- Pembayaran ----------
+// Mencetak struk pembayaran
+function cetakStruk(pesanan: Pesanan, t: Tagihan, dibayar: number, kembalian: number): void {
+  const garis: string = "─".repeat(LEBAR_LAYAR);
+  const baris = (kiri: string, kanan: string): string =>
+    `  ${kiri}${" ".repeat(Math.max(1, LEBAR_LAYAR - 4 - panjangTampil(kiri) - panjangTampil(kanan)))}${kanan}`;
+
+  console.log("");
+  cetakBanner([warna(NAMA_RESTORAN, "tebal"), "STRUK PEMBAYARAN"]);
+  console.log(`  ${new Date().toLocaleString("id-ID")}`);
+  console.log(`  Pesanan #${pesanan.id}  |  Meja ${pesanan.noMeja}  |  ${pesanan.namaPelanggan}`);
+  console.log(warna(garis, "abu"));
+  pesanan.items.forEach((item) => {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === item.kodeMenu);
+    const harga: number = menu === undefined ? 0 : menu.harga;
+    const nama: string = menu === undefined ? item.kodeMenu : menu.nama;
+    console.log(baris(`${nama} x${item.jumlah}`, formatRupiah(harga * item.jumlah)));
+  });
+  console.log(warna(garis, "abu"));
+  console.log(baris("Subtotal", formatRupiah(t.subtotal)));
+  console.log(baris(`Diskon ${PERSEN_DISKON}%`, formatDiskon(t.diskon)));
+  console.log(baris(`Pajak ${PERSEN_PAJAK}%`, formatRupiah(t.pajak)));
+  console.log(baris(warna("TOTAL", "tebal"), warna(formatRupiah(t.total), "tebal")));
+  console.log(baris("Tunai", formatRupiah(dibayar)));
+  console.log(baris("Kembalian", formatRupiah(kembalian)));
+  console.log(warna(garis, "abu"));
+  console.log(warna("  Terima kasih atas kunjungan Anda.", "abu"));
+}
+
+// Memproses pembayaran tunai pesanan berstatus Diproses
+function prosesPembayaran(): void {
+  cetakJudul("PEMBAYARAN PESANAN");
+  const belumLunas: Pesanan[] = daftarPesanan.filter((p) => p.status === "Diproses");
+  if (belumLunas.length === 0) {
+    cetakPesan("info", "Tidak ada pesanan yang menunggu pembayaran.");
+    return;
+  }
+  tabelPesanan(belumLunas);
+
+  const id: number = Number(bacaDataValid("ID pesanan yang dibayar", "angka"));
+  const pesanan: Pesanan | undefined = daftarPesanan.find((p) => p.id === id);
+
+  // Tiga tingkat pemeriksaan: pesanan ada, status Diproses, lalu uang cukup
+  if (pesanan !== undefined) {
+    if (pesanan.status === "Diproses") {
+      const tagihan: Tagihan = hitungTagihan(pesanan.items);
+      tampilkanDetailPesanan(pesanan);
+      const dibayar: number = Number(bacaDataValid("Uang dibayar (Rp)", "angka"));
+
+      if (dibayar >= tagihan.total) {
+        const kembalian: number = hitungKembalian(dibayar, tagihan.total);
+        pesanan.status = "Lunas";
+        cetakStruk(pesanan, tagihan, dibayar, kembalian);
+        cetakPesan("sukses", `Pesanan #${pesanan.id} lunas.`);
+      } else {
+        const kurang: number = tagihan.total - dibayar;
+        cetakPesan("error", `Uang kurang ${formatRupiah(kurang)}. Pembayaran dibatalkan.`);
+      }
+    } else {
+      cetakPesan("error", `Pesanan #${id} berstatus ${pesanan.status} dan tidak dapat dibayar.`);
+    }
+  } else {
+    cetakPesan("error", `Pesanan dengan ID ${id} tidak ditemukan.`);
+  }
+}

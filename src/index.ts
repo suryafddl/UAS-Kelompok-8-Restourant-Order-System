@@ -582,16 +582,81 @@ function tampilkanPesanan(): void {
   }
 }
 
+// ---------- Delete ----------
+// Mengembalikan stok menu sebesar jumlah item pada pesanan
+function kembalikanStok(pesanan: Pesanan): void {
+  for (const item of pesanan.items) {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === item.kodeMenu);
+    if (menu !== undefined) {
+      menu.stok += item.jumlah;
+    }
+  }
+}
+
+// Menghapus menu berdasarkan kode setelah konfirmasi
+function hapusMenu(): void {
+  cetakJudul("HAPUS MENU");
+  if (daftarMenu.length === 0) {
+    cetakPesan("info", "Data menu masih kosong.");
+    return;
+  }
+  tabelMenu(daftarMenu);
+
+  const kode: string = bacaDataValid("Kode menu yang dihapus", "teks").toUpperCase();
+  const indeks: number = daftarMenu.findIndex((m) => m.kode === kode);
+  if (indeks === -1) {
+    cetakPesan("error", `Kode menu ${kode} tidak ditemukan.`);
+    return;
+  }
+
+  // Menu yang masih tercatat pada pesanan tidak boleh dihapus agar tagihan tetap benar
+  const dipakai: Pesanan | undefined = daftarPesanan.find((p) => p.items.some((i) => i.kodeMenu === kode));
+  if (dipakai !== undefined) {
+    cetakPesan("error", `Menu masih tercatat pada pesanan #${dipakai.id} dan tidak dapat dihapus.`);
+    return;
+  }
+
+  if (bacaKonfirmasi(`Hapus menu ${daftarMenu[indeks].nama}?`)) {
+    daftarMenu.splice(indeks, 1);
+    cetakPesan("sukses", `Menu ${kode} berhasil dihapus.`);
+  } else {
+    cetakPesan("info", "Penghapusan dibatalkan.");
+  }
+}
+
+// Membatalkan dan menghapus pesanan berdasarkan ID setelah konfirmasi.
+// Stok dikembalikan bila pesanan masih berstatus Diproses.
+function hapusPesanan(): void {
+  cetakJudul("BATALKAN / HAPUS PESANAN");
+  if (daftarPesanan.length === 0) {
+    cetakPesan("info", "Belum ada pesanan.");
+    return;
+  }
+  tabelPesanan(daftarPesanan);
+
+  const id: number = Number(bacaDataValid("ID pesanan yang dihapus", "angka"));
+  const indeks: number = daftarPesanan.findIndex((p) => p.id === id);
+  if (indeks === -1) {
+    cetakPesan("error", `Pesanan dengan ID ${id} tidak ditemukan.`);
+    return;
+  }
+
+  const pesanan: Pesanan = daftarPesanan[indeks];
+  if (bacaKonfirmasi(`Hapus pesanan #${id} atas nama ${pesanan.namaPelanggan}?`)) {
+    // Hanya pesanan Diproses yang stoknya dikembalikan; pesanan Lunas sudah terjual
+    if (pesanan.status === "Diproses") {
+      kembalikanStok(pesanan);
+      cetakPesan("info", "Stok menu dikembalikan.");
+    }
+    daftarPesanan.splice(indeks, 1);
+    cetakPesan("sukses", `Pesanan #${id} berhasil dihapus.`);
+  } else {
+    cetakPesan("info", "Penghapusan dibatalkan.");
+  }
+}
+
 // ---------- Stub sementara (diganti oleh Pull Request fitur masing-masing) ----------
 // Penanda agar kerangka menu dapat dikompilasi; setiap fitur menghapus stub miliknya
-function hapusMenu(): void {
-  cetakPesan("info", "Fitur hapusMenu belum tersedia.");
-}
-
-function hapusPesanan(): void {
-  cetakPesan("info", "Fitur hapusPesanan belum tersedia.");
-}
-
 function ubahMenu(): void {
   cetakPesan("info", "Fitur ubahMenu belum tersedia.");
 }

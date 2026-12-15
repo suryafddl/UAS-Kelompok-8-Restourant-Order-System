@@ -655,16 +655,142 @@ function hapusPesanan(): void {
   }
 }
 
+// ---------- Update ---------
+// Mengubah data menu; pengguna memilih kolom yang diubah sampai memilih selesai
+function ubahMenu(): void {
+  cetakJudul("UBAH MENU");
+  if (daftarMenu.length === 0) {
+    cetakPesan("info", "Data menu masih kosong.");
+    return;
+  }
+  tabelMenu(daftarMenu);
+
+  const kode: string = bacaDataValid("Kode menu yang diubah", "teks").toUpperCase();
+  const menu: Menu | undefined = daftarMenu.find((m) => m.kode === kode);
+  if (menu === undefined) {
+    cetakPesan("error", `Kode menu ${kode} tidak ditemukan.`);
+    return;
+  }
+
+  let selesai: boolean = false;
+  while (!selesai) {
+    // Nilai saat ini ditampilkan sebelum pengguna memilih kolom
+    tampilkanDetailMenu(menu);
+    const pilihan: string = bacaInput("Ubah [1] Nama [2] Kategori [3] Harga [4] Stok [0] Selesai");
+
+    switch (pilihan) {
+      case "1":
+        menu.nama = bacaDataValid(`Nama baru (lama: ${menu.nama})`, "teks");
+        cetakPesan("sukses", "Nama menu diperbarui.");
+        break;
+      case "2":
+        menu.kategori = bacaKategori(false);
+        cetakPesan("sukses", "Kategori menu diperbarui.");
+        break;
+      case "3":
+        menu.harga = Number(bacaDataValid(`Harga baru (lama: ${formatRupiah(menu.harga)})`, "angka"));
+        cetakPesan("sukses", "Harga menu diperbarui.");
+        break;
+      case "4":
+        menu.stok = Number(bacaDataValid(`Stok baru (lama: ${menu.stok})`, "stok"));
+        cetakPesan("sukses", "Stok menu diperbarui.");
+        break;
+      case "0":
+        selesai = true;
+        break;
+      default:
+        cetakPesan("error", "Pilihan tidak valid. Masukkan 0 sampai 4.");
+    }
+  }
+}
+
+// Mengubah jumlah satu item pada pesanan dan menyesuaikan stok menu
+function ubahJumlahItem(pesanan: Pesanan): void {
+  const kode: string = bacaDataValid("Kode menu pada pesanan", "teks").toUpperCase();
+  const item: ItemPesanan | undefined = pesanan.items.find((i) => i.kodeMenu === kode);
+  const menu: Menu | undefined = daftarMenu.find((m) => m.kode === kode);
+  if (item === undefined || menu === undefined) {
+    cetakPesan("error", `Menu ${kode} tidak ada pada pesanan ini.`);
+    return;
+  }
+
+  const baru: number = Number(bacaDataValid(`Jumlah baru (lama: ${item.jumlah}, 0 = hapus item)`, "stok"));
+  // Selisih positif berarti porsi bertambah dan memakai stok; negatif mengembalikan stok
+  const selisih: number = baru - item.jumlah;
+
+  if (selisih > menu.stok) {
+    cetakPesan("error", `Stok tidak cukup. ${menu.nama} tersisa ${menu.stok} porsi.`);
+  } else if (baru === 0 && pesanan.items.length === 1) {
+    cetakPesan("error", "Pesanan harus memiliki minimal satu item. Gunakan pilihan batalkan pesanan.");
+  } else {
+    menu.stok -= selisih;
+    if (baru === 0) {
+      // Item dengan jumlah 0 dibuang dari pesanan
+      pesanan.items.splice(pesanan.items.indexOf(item), 1);
+    } else {
+      item.jumlah = baru;
+    }
+    cetakPesan("sukses", "Jumlah item diperbarui.");
+  }
+}
+
+// Mengubah pesanan berstatus Diproses: tambah item, ubah jumlah, atau batalkan
+function ubahPesanan(): void {
+  cetakJudul("UBAH PESANAN");
+  if (daftarPesanan.length === 0) {
+    cetakPesan("info", "Belum ada pesanan.");
+    return;
+  }
+  tabelPesanan(daftarPesanan);
+
+  const id: number = Number(bacaDataValid("ID pesanan yang diubah", "angka"));
+  const pesanan: Pesanan | undefined = daftarPesanan.find((p) => p.id === id);
+  if (pesanan === undefined) {
+    cetakPesan("error", `Pesanan dengan ID ${id} tidak ditemukan.`);
+    return;
+  }
+  // Pesanan Lunas atau Dibatalkan tidak boleh diubah lagi
+  if (pesanan.status !== "Diproses") {
+    cetakPesan("error", `Pesanan berstatus ${pesanan.status} tidak dapat diubah.`);
+    return;
+  }
+
+  let selesai: boolean = false;
+  while (!selesai) {
+    tampilkanDetailPesanan(pesanan);
+    const pilihan: string = bacaInput("[1] Tambah item [2] Ubah jumlah [3] Batalkan pesanan [0] Selesai");
+
+    switch (pilihan) {
+      case "1": {
+        // Menambah item berulang sampai pengguna menekan Enter
+        let lagi: boolean = true;
+        while (lagi) {
+          lagi = tambahItem(pesanan.items);
+        }
+        break;
+      }
+      case "2":
+        ubahJumlahItem(pesanan);
+        break;
+      case "3":
+        if (bacaKonfirmasi("Batalkan pesanan ini?")) {
+          kembalikanStok(pesanan);
+          pesanan.status = "Dibatalkan";
+          cetakPesan("sukses", "Pesanan dibatalkan dan stok dikembalikan.");
+          selesai = true;
+        }
+        break;
+      case "0":
+        selesai = true;
+        break;
+      default:
+        cetakPesan("error", "Pilihan tidak valid. Masukkan 0 sampai 3.");
+    }
+  }
+}
+
 // ---------- Stub sementara (diganti oleh Pull Request fitur masing-masing) ----------
 // Penanda agar kerangka menu dapat dikompilasi; setiap fitur menghapus stub miliknya
-function ubahMenu(): void {
-  cetakPesan("info", "Fitur ubahMenu belum tersedia.");
-}
-
-function ubahPesanan(): void {
-  cetakPesan("info", "Fitur ubahPesanan belum tersedia.");
-}
-
 function cariMenu(): void {
   cetakPesan("info", "Fitur cariMenu belum tersedia.");
 }

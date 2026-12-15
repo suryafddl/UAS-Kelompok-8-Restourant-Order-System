@@ -361,6 +361,122 @@ function warnaStatus(status: StatusPesan): string {
   }
 }
 
+// ---------- Read ----------
+// Mencetak daftar menu sebagai tabel; stok 0 ditandai Habis
+function tabelMenu(daftar: Menu[]): void {
+  const baris: string[][] = [];
+  for (let i = 0; i < daftar.length; i++) {
+    const m: Menu = daftar[i];
+    const stok: string = m.stok === 0 ? warna("Habis", "merah") : String(m.stok);
+    baris.push([String(i + 1), m.kode, m.nama, m.kategori, formatRupiah(m.harga), stok]);
+  }
+  cetakTabel(["No", "Kode", "Nama Menu", "Kategori", "Harga", "Stok"], baris, [0, 4, 5]);
+}
+
+// Mencetak daftar pesanan sebagai tabel
+function tabelPesanan(daftar: Pesanan[]): void {
+  const baris: string[][] = [];
+  for (const p of daftar) {
+    const porsi: number = p.items.reduce((jumlah, i) => jumlah + i.jumlah, 0);
+    baris.push([
+      String(p.id),
+      String(p.noMeja),
+      p.namaPelanggan,
+      String(porsi),
+      formatRupiah(hitungTagihan(p.items).total),
+      warnaStatus(p.status),
+    ]);
+  }
+  cetakTabel(["ID", "Meja", "Pelanggan", "Porsi", "Total", "Status"], baris, [0, 1, 3, 4]);
+}
+
+// Mencetak detail lengkap satu menu
+function tampilkanDetailMenu(menu: Menu): void {
+  cetakJudul(`DETAIL MENU ${menu.kode}`);
+  cetakDetail([
+    ["Nama", menu.nama],
+    ["Kategori", menu.kategori],
+    ["Harga", formatRupiah(menu.harga)],
+    ["Stok", `${menu.stok} porsi`],
+  ]);
+}
+
+// Mencetak detail lengkap satu pesanan beserta rincian tagihan
+function tampilkanDetailPesanan(pesanan: Pesanan): void {
+  cetakJudul(`DETAIL PESANAN #${pesanan.id}`);
+  cetakDetail([
+    ["Nomor meja", String(pesanan.noMeja)],
+    ["Pelanggan", pesanan.namaPelanggan],
+    ["Status", warnaStatus(pesanan.status)],
+  ]);
+
+  // Satu baris tabel untuk setiap item pesanan
+  const baris: string[][] = [];
+  pesanan.items.forEach((item) => {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === item.kodeMenu);
+    const harga: number = menu === undefined ? 0 : menu.harga;
+    const nama: string = menu === undefined ? "(menu tidak ditemukan)" : menu.nama;
+    baris.push([item.kodeMenu, nama, formatRupiah(harga), String(item.jumlah), formatRupiah(harga * item.jumlah)]);
+  });
+  cetakTabel(["Kode", "Menu", "Harga", "Jumlah", "Subtotal"], baris, [2, 3, 4]);
+
+  const t: Tagihan = hitungTagihan(pesanan.items);
+  cetakDetail([
+    ["Subtotal", formatRupiah(t.subtotal)],
+    [`Diskon ${PERSEN_DISKON}%`, formatDiskon(t.diskon)],
+    [`Pajak ${PERSEN_PAJAK}%`, formatRupiah(t.pajak)],
+    ["Total", warna(formatRupiah(t.total), "tebal")],
+  ]);
+}
+
+// Menampilkan seluruh menu, lalu detail satu menu berdasarkan kode
+function tampilkanMenu(): void {
+  cetakJudul("DAFTAR MENU");
+
+  // Pesan khusus bila data kosong
+  if (daftarMenu.length === 0) {
+    cetakPesan("info", "Data menu masih kosong.");
+    return;
+  }
+  tabelMenu(daftarMenu);
+  cetakPesan("info", `Total ${daftarMenu.length} menu.`);
+
+  // Detail opsional: Enter kosong kembali ke menu utama
+  const kode: string = bacaInput("Kode menu untuk melihat detail (Enter = kembali)").toUpperCase();
+  if (kode !== "") {
+    const menu: Menu | undefined = daftarMenu.find((m) => m.kode === kode);
+    if (menu === undefined) {
+      cetakPesan("error", `Kode menu ${kode} tidak ditemukan.`);
+    } else {
+      tampilkanDetailMenu(menu);
+    }
+  }
+}
+
+// Menampilkan seluruh pesanan, lalu detail satu pesanan berdasarkan ID
+function tampilkanPesanan(): void {
+  cetakJudul("DAFTAR PESANAN");
+
+  // Pesan khusus bila belum ada pesanan
+  if (daftarPesanan.length === 0) {
+    cetakPesan("info", "Belum ada pesanan.");
+    return;
+  }
+  tabelPesanan(daftarPesanan);
+  cetakPesan("info", `Total ${daftarPesanan.length} pesanan.`);
+
+  // Detail opsional: Enter kosong kembali ke menu utama
+  const idTeks: string = bacaInput("ID pesanan untuk melihat detail (Enter = kembali)");
+  if (idTeks !== "") {
+    const pesanan: Pesanan | undefined = daftarPesanan.find((p) => p.id === Number(idTeks));
+    if (pesanan === undefined) {
+      cetakPesan("error", `Pesanan dengan ID ${idTeks} tidak ditemukan.`);
+    } else {
+      tampilkanDetailPesanan(pesanan);
+    }
+  }
+}
+
 // ---------- Stub sementara (diganti oleh Pull Request fitur masing-masing) ----------
 // Penanda agar kerangka menu dapat dikompilasi; setiap fitur menghapus stub miliknya
 function tambahMenu(): void {
@@ -369,14 +485,6 @@ function tambahMenu(): void {
 
 function buatPesanan(): void {
   cetakPesan("info", "Fitur buatPesanan belum tersedia.");
-}
-
-function tampilkanMenu(): void {
-  cetakPesan("info", "Fitur tampilkanMenu belum tersedia.");
-}
-
-function tampilkanPesanan(): void {
-  cetakPesan("info", "Fitur tampilkanPesanan belum tersedia.");
 }
 
 function hapusMenu(): void {

@@ -789,16 +789,80 @@ function ubahPesanan(): void {
   }
 }
 
+// ---------- Search ----------
+// Mencari menu berdasarkan kata kunci nama (tidak sensitif huruf besar/kecil) dan filter kategori
+function cariMenu(): void {
+  cetakJudul("CARI MENU");
+  const kataKunci: string = bacaInput("Kata kunci nama menu (Enter = semua)").toLowerCase();
+  const pilihan: string = bacaInput("Filter kategori [1] Semua [2] Makanan [3] Minuman [4] Camilan");
+
+  // Kategori kosong berarti semua kategori diterima
+  let kategori: string = "";
+  switch (pilihan) {
+    case "2":
+      kategori = "Makanan";
+      break;
+    case "3":
+      kategori = "Minuman";
+      break;
+    case "4":
+      kategori = "Camilan";
+      break;
+    case "1":
+      break;
+    default:
+      cetakPesan("peringatan", "Pilihan filter tidak dikenal. Semua kategori dipakai.");
+  }
+
+  const hasil: Menu[] = daftarMenu.filter(
+    (m) => m.nama.toLowerCase().includes(kataKunci) && (kategori === "" || m.kategori === kategori)
+  );
+
+  if (hasil.length === 0) {
+    cetakPesan("info", "Tidak ada menu yang cocok.");
+  } else {
+    tabelMenu(hasil);
+    cetakPesan("info", `Ditemukan ${hasil.length} menu.`);
+  }
+}
+
+// Mencari pesanan berdasarkan ID, nomor meja, atau nama pelanggan, dengan filter status
+function cariPesanan(): void {
+  cetakJudul("CARI PESANAN");
+  const jenis: string = bacaInput("Cari berdasarkan [1] ID [2] Nomor meja [3] Nama pelanggan");
+  const kataKunci: string = bacaDataValid("Kata kunci", "teks").toLowerCase();
+  const status: string = bacaInput("Filter status Diproses/Lunas/Dibatalkan (Enter = semua)").toLowerCase();
+
+  let hasil: Pesanan[] = [];
+  switch (jenis) {
+    case "1":
+      hasil = daftarPesanan.filter((p) => String(p.id) === kataKunci);
+      break;
+    case "2":
+      hasil = daftarPesanan.filter((p) => String(p.noMeja) === kataKunci);
+      break;
+    case "3":
+      hasil = daftarPesanan.filter((p) => p.namaPelanggan.toLowerCase().includes(kataKunci));
+      break;
+    default:
+      cetakPesan("error", "Jenis pencarian tidak valid.");
+      return;
+  }
+// Filter status diterapkan setelah pencarian utama
+  if (status !== "") {
+    hasil = hasil.filter((p) => p.status.toLowerCase() === status);
+  }
+
+  if (hasil.length === 0) {
+    cetakPesan("info", "Tidak ada pesanan yang cocok.");
+  } else {
+    tabelPesanan(hasil);
+    cetakPesan("info", `Ditemukan ${hasil.length} pesanan.`);
+  }
+}
+
 // ---------- Stub sementara (diganti oleh Pull Request fitur masing-masing) ----------
 // Penanda agar kerangka menu dapat dikompilasi; setiap fitur menghapus stub miliknya
-function cariMenu(): void {
-  cetakPesan("info", "Fitur cariMenu belum tersedia.");
-}
-
-function cariPesanan(): void {
-  cetakPesan("info", "Fitur cariPesanan belum tersedia.");
-}
-
 function prosesPembayaran(): void {
   cetakPesan("info", "Fitur prosesPembayaran belum tersedia.");
 }

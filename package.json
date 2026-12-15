@@ -1,21 +1,20 @@
 {
-  "name": "uas-kelompok8-order-system-restourant",
+  "name": "uas-kelompok-8-restourant-order-system",
   "version": "1.0.0",
-  "description": "**Anggota Kelompok:**\r 1. Muhammad Surya Fadillah - NIM 263140707111108\r 2. Gathan Viryasa Alhabby - NIM 263140707111099\r 3. I Gusti Ngurah Agung Manggala - NIM 263140707111085",
-  "main": "index.js",
+  "description": "Sistem Order Restoran berbasis console TypeScript (UAS Pemrograman Dasar, Kelompok 8)",
+  "main": "src/index.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "ts-node src/index.ts",
+    "build": "tsc"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/suryafddl/UAS-Kelompok-8-Restourant-Order-System-.git"
-  },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/suryafddl/UAS-Kelompok-8-Restourant-Order-System-/issues"
+  "dependencies": {
+    "readline-sync": "^1.4.10"
   },
-  "homepage": "https://github.com/suryafddl/UAS-Kelompok-8-Restourant-Order-System-#readme"
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/readline-sync": "^1.4.8",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.0"
+  }
 }

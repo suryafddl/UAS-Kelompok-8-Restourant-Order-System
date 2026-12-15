@@ -74,6 +74,105 @@ const daftarPesanan: Pesanan[] = [];
 // Nomor ID yang akan dipakai pesanan berikutnya 
 let idPesananBerikut: number = 1;
 
+// ---------- Input dan validasi ----------
+// Membaca satu baris teks dari keyboard lalu memangkas spasi di tepi
+function bacaInput(pertanyaan: string): string {
+  return readlineSync.question(`  ${warna("›", "sian")} ${pertanyaan}: `).trim();
+}
+
+// Teks dianggap valid bila tidak kosong
+function validasiTeks(teks: string): boolean {
+  return teks !== "";
+}
+
+// Angka dianggap valid bila bilangan bulat dan tidak kurang dari batas minimal
+function validasiAngka(teks: string, minimal: number): boolean {
+  const angka: number = Number(teks);
+  const bukanAngka: boolean = teks === "" || isNaN(angka);
+  return !bukanAngka && Number.isInteger(angka) && angka >= minimal;
+}
+
+// Membaca input dan mengulang pertanyaan sampai valid.
+// jenis "teks": tidak boleh kosong, "angka": bulat >= 1, "stok": bulat >= 0.
+// Bila bolehKosong bernilai true, Enter kosong diterima dan mengembalikan "".
+function bacaDataValid(
+  pertanyaan: string,
+  jenis: "teks" | "angka" | "stok",
+  bolehKosong: boolean = false
+): string {
+  const minimal: number = jenis === "stok" ? 0 : 1;
+  let teks: string = "";
+  let valid: boolean;
+
+  do {
+    valid = true;
+    teks = bacaInput(pertanyaan);
+
+    if (bolehKosong && teks === "") {
+      return "";
+    }
+    // Pemeriksaan isian teks
+    if (jenis === "teks" && !validasiTeks(teks)) {
+      cetakPesan("error", "Isian tidak boleh kosong.");
+      valid = false;
+    }
+    // Pemeriksaan isian angka
+    if (jenis !== "teks" && !validasiAngka(teks, minimal)) {
+      cetakPesan("error", `Masukkan bilangan bulat minimal ${minimal}.`);
+      valid = false;
+    }
+  } while (!valid);
+
+  return teks;
+}
+
+// Membaca konfirmasi Y/N; mengembalikan true bila pengguna menjawab Y
+function bacaKonfirmasi(pertanyaan: string): boolean {
+  let jawaban: string = "";
+  while (jawaban !== "Y" && jawaban !== "N") {
+    jawaban = bacaInput(`${pertanyaan} (Y/N)`).toUpperCase();
+    if (jawaban !== "Y" && jawaban !== "N") {
+      cetakPesan("error", "Jawab dengan Y atau N.");
+    }
+  }
+  return jawaban === "Y";
+}
+
+// Membaca kategori menu dari tiga pilihan; Enter kosong diterima bila bolehKosong true
+function bacaKategori(bolehKosong: boolean): string {
+  let hasil: string = "";
+  let selesai: boolean = false;
+
+  while (!selesai) {
+    const catatan: string = bolehKosong ? ", Enter = tetap" : "";
+    const pilihan: string = bacaInput(`Kategori [1] Makanan [2] Minuman [3] Camilan${catatan}`);
+    selesai = true;
+
+    switch (pilihan) {
+      case "1":
+        hasil = "Makanan";
+        break;
+      case "2":
+        hasil = "Minuman";
+        break;
+      case "3":
+        hasil = "Camilan";
+        break;
+      case "":
+        // Enter kosong hanya sah pada mode opsional
+        if (!bolehKosong) {
+          cetakPesan("error", "Kategori wajib dipilih.");
+          selesai = false;
+        }
+        break;
+      default:
+        cetakPesan("error", "Pilihan kategori tidak valid.");
+        selesai = false;
+    }
+  }
+  return hasil;
+}
+
 // ---------- Tampilan terminal ----------
 // Membungkus teks dengan warna ANSI
 function warna(teks: string, gaya: keyof typeof KODE_WARNA): string {
